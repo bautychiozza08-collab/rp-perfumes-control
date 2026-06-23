@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RP Perfumes - Control</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    background:#050505;
+    color:white;
+    font-family:Arial, Helvetica, sans-serif;
+    padding:20px;
+    max-width:700px;
+    margin:auto;
+}
+
+h1{
+    text-align:center;
+    color:#d4af37;
+    margin-bottom:20px;
+}
+
+.card{
+    background:#111;
+    border:1px solid #d4af37;
+    border-radius:15px;
+    padding:15px;
+    margin-bottom:15px;
+}
+
+.resumen p{
+    font-size:20px;
+    margin:8px 0;
+}
+
+.perfume{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:15px;
+}
+
+.info h2{
+    color:#d4af37;
+    margin-bottom:5px;
+}
+
+.info p{
+    color:#ddd;
+}
+
+button{
+    border:none;
+    padding:12px 18px;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+.vender-btn{
+    background:#d4af37;
+    color:black;
+}
+
+.vender-btn:disabled{
+    background:#444;
+    color:#888;
+}
+
+.reset{
+    width:100%;
+    background:#222;
+    color:white;
+    border:1px solid #d4af37;
+    margin-top:10px;
+}
+
+.venta{
+    padding:10px 0;
+}
+
+.venta:not(:last-child){
+    border-bottom:1px solid #333;
+}
+
+.historial-titulo{
+    color:#d4af37;
+    margin-bottom:15px;
+}
+</style>
+</head>
+<body>
+
+<h1>RP Perfumes</h1>
+
+<div class="card resumen">
+    <p>💰 Bolsa: <b id="bolsa">$0</b></p>
+    <p>📈 Ganancia: <b id="ganancia">$0</b></p>
+    <p>🧴 Vendidos: <b id="vendidos">0</b></p>
+</div>
+
+<div id="lista"></div>
+
+<div class="card">
+    <h2 class="historial-titulo">Últimas Ventas</h2>
+    <div id="historial"></div>
+</div>
+
+<button class="reset" onclick="reiniciar()">
+    Reiniciar Todo
+</button>
+
+<script>
+
+const perfumesIniciales = [
+    {
+        nombre:"1 Million",
+        precio:21000,
+        costo:16000,
+        stock:4
+    },
+    {
+        nombre:"Phantom",
+        precio:20000,
+        costo:16000,
+        stock:4
+    },
+    {
+        nombre:"Scandal",
+        precio:23000,
+        costo:16000,
+        stock:4
+    },
+    {
+        nombre:"212 Men",
+        precio:22000,
+        costo:16000,
+        stock:4
+    },
+    {
+        nombre:"Amber Royale",
+        precio:22000,
+        costo:16000,
+        stock:4
+    },
+    {
+        nombre:"Khamrah",
+        precio:22000,
+        costo:16000,
+        stock:4
+    }
+];
+
+let datos = JSON.parse(localStorage.getItem("rpPerfumes"));
+
+if(!datos){
+    datos = {
+        perfumes: perfumesIniciales,
+        bolsa: 0,
+        ganancia: 0,
+        vendidos: 0,
+        historial: []
+    };
+}
+
+function guardar(){
+    localStorage.setItem(
+        "rpPerfumes",
+        JSON.stringify(datos)
+    );
+}
+
+function formato(numero){
+    return "$" + numero.toLocaleString("es-AR");
+}
+
+function vender(index){
+
+    if(datos.perfumes[index].stock <= 0){
+        return;
+    }
+
+    const cliente = prompt(
+        "¿Nombre del cliente?"
+    );
+
+    if(!cliente){
+        return;
+    }
+
+    const perfume = datos.perfumes[index];
+
+    perfume.stock--;
+
+    datos.bolsa += perfume.precio;
+
+    datos.ganancia += (
+        perfume.precio -
+        perfume.costo
+    );
+
+    datos.vendidos++;
+
+    datos.historial.unshift({
+        cliente: cliente,
+        perfume: perfume.nombre,
+        precio: perfume.precio,
+        fecha: new Date().toLocaleDateString("es-AR")
+    });
+
+    guardar();
+    render();
+}
+
+function render(){
+
+    document.getElementById("bolsa").textContent =
+        formato(datos.bolsa);
+
+    document.getElementById("ganancia").textContent =
+        formato(datos.ganancia);
+
+    document.getElementById("vendidos").textContent =
+        datos.vendidos;
+
+    const lista =
+        document.getElementById("lista");
+
+    lista.innerHTML = "";
+
+    datos.perfumes.forEach((perfume,index)=>{
+
+        lista.innerHTML += `
+        <div class="card">
+            <div class="perfume">
+
+                <div class="info">
+                    <h2>${perfume.nombre}</h2>
+                    <p>Precio: ${formato(perfume.precio)}</p>
+                    <p>Stock: ${perfume.stock}</p>
+                </div>
+
+                <button
+                    class="vender-btn"
+                    onclick="vender(${index})"
+                    ${perfume.stock===0 ? "disabled" : ""}
+                >
+                    ${perfume.stock===0 ? "Sin Stock" : "Vendido"}
+                </button>
+
+            </div>
+        </div>
+        `;
+    });
+
+    const historial =
+        document.getElementById("historial");
+
+    if(datos.historial.length === 0){
+
+        historial.innerHTML =
+        "Todavía no registraste ventas.";
+
+        return;
+    }
+
+    historial.innerHTML =
+    datos.historial
+    .slice(0,20)
+    .map(venta => `
+        <div class="venta">
+            <strong>👤 ${venta.cliente}</strong><br>
+            🧴 ${venta.perfume}<br>
+            💵 ${formato(venta.precio)}<br>
+            📅 ${venta.fecha}
+        </div>
+    `)
+    .join("");
+}
+
+function reiniciar(){
+
+    const confirmar = confirm(
+        "¿Seguro que querés borrar todo?"
+    );
+
+    if(!confirmar){
+        return;
+    }
+
+    localStorage.removeItem(
+        "rpPerfumes"
+    );
+
+    location.reload();
+}
+
+render();
+
+</script>
+
+</body>
+</html>
